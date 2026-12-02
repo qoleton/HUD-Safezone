@@ -1,3 +1,4 @@
+//#if MC >= 1.20 && MC < 1.21.6
 package dev.qoleton.safezone.mixin;
 
 import dev.qoleton.safezone.SafeZoneState;
@@ -33,6 +34,7 @@ public abstract class GuiGraphicsMixin {
         return v + SafeZoneState.offsetY();
     }
 
+    //#if MC >= 1.20.5
     @ModifyVariable(method = "containsPointInScissor", at = @At("HEAD"), argsOnly = true, ordinal = 0)
     private int safezone$pointX(int v) {
         return v + SafeZoneState.offsetX();
@@ -42,4 +44,6 @@ public abstract class GuiGraphicsMixin {
     private int safezone$pointY(int v) {
         return v + SafeZoneState.offsetY();
     }
+    //#endif
 }
+//#endif

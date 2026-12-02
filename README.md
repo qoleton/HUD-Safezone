@@ -6,7 +6,19 @@ A console-style **HUD safe zone** for Minecraft. Pick a frame, and the HUD and m
 
 It's made for **ultrawide monitors** and for **recording or streaming**. If you play on a 32:9 or 21:9 screen but record a 21:9 or 16:9 crop, your hotbar, chat, minimap and item lists stay inside the part that ends up in the video.
 
-**Minecraft 1.21.1 · NeoForge · client-side only**
+**Fabric · Forge · NeoForge · Minecraft 1.16.5 to 1.21.4 · client-side only**
+
+| Minecraft | Fabric | Forge | NeoForge |
+|---|:-:|:-:|:-:|
+| 1.21.4 | ✓ | | ✓ |
+| 1.21 – 1.21.1 | ✓ | | ✓ |
+| 1.20.3 – 1.20.4 | ✓ | | ✓ |
+| 1.20 – 1.20.1 | ✓ | ✓ | |
+| 1.19.2 | ✓ | ✓ | |
+| 1.18.2 | ✓ | ✓ | |
+| 1.16.5 | ✓ | ✓ | |
+
+Download the jar whose name matches your Minecraft version and loader, e.g. `hudsafezone-1.1.0+1.20.1-fabric.jar`. Fabric doesn't need Fabric API.
 
 ## Features
 
@@ -19,12 +31,12 @@ It's made for **ultrawide monitors** and for **recording or streaming**. If you 
   - Full-screen effects (vignette, pumpkin overlay, portal) still cover the whole screen
 - **Menus:** inventories, EMI/JEI, settings and other screens are laid out inside the frame, and mouse input is shifted to match
 - **Menu background:** dark background on the whole screen, inside the frame only, or off
-- **Blur slider** for the background behind menus
-- Hover any button in the editor for a short explanation
+- **Blur slider** for the background behind menus (1.20.5 and newer, where the game has menu blur)
+- Hover any button in the editor for a short explanation (1.19.3 and newer)
 
 ## How to use
 
-1. Open **Options → HUD Safezone...** (top-left corner). You can also go through **Mods → HUD Safezone → Config**.
+1. Open **Options → HUD Safezone...** (top-left corner). You can also use the **Config** button in the mods list (Forge, NeoForge, or Mod Menu on Fabric).
 2. Pick a preset, or drag the frame edges until the corner brackets sit where you want the HUD to stop.
 3. Turn **HUD** and **Menus** on or off as you like, then click **Done**.
 
@@ -45,13 +57,33 @@ Tested with: **EMI**, **JEI**, **Jade**, **Xaero's Minimap**, **Gnetum**, **AntO
 
 ## Building
 
-You need Java 21.
+One codebase builds every version. Each Minecraft version + loader is a Gradle project under `versions/`
+(its settings are in `versions/<name>/gradle.properties`). The shared code is in `src/main`, loader-specific
+code in `src/fabric`, `src/forge` and `src/neoforge`.
+
+Version differences are handled with comment blocks that the build switches on or off:
+
+```java
+//#if MC >= 1.20 && !FABRIC
+...
+//#else
+...
+//#endif
+```
+
+`GfxCtx` in the code stands for the draw context the game passes around (`PoseStack` before 1.20,
+`GuiGraphics` after).
+
+You need Java 21 or newer to run Gradle.
 
 ```
-./gradlew build
+./gradlew buildAll                    # every version, jars collected in build/libs/
+./gradlew :1.20.1-fabric:build        # one version
+./gradlew :1.20.1-fabric:runClient    # start that version's game for testing
 ```
 
-The jar is written to `build/libs/`.
+To add a version, copy a folder in `versions/`, change its `gradle.properties`, and fix whatever the
+compiler or Mixin complains about with `//#if` blocks.
 
 ## License
 

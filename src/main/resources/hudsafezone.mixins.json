@@ -2,15 +2,31 @@
   "required": true,
   "minVersion": "0.8",
   "package": "dev.qoleton.safezone.mixin",
+//#if FORGE
+  "plugin": "dev.qoleton.safezone.SafeZoneMixinPlugin",
+//#endif
+//#if MC >= 1.20.5
   "compatibilityLevel": "JAVA_21",
+//#elif MC >= 1.18
+  "compatibilityLevel": "JAVA_17",
+//#else
+  "compatibilityLevel": "JAVA_8",
+//#endif
   "client": [
-    "WindowMixin",
+//#if MC >= 1.20 && MC < 1.21.6
     "GuiGraphicsMixin",
-    "ClientHooksMixin",
-    "GameRendererMixin",
     "GuiGraphicsCtorMixin",
-    "ScreenBackgroundMixin",
-    "compat.XaeroHudMixin"
+//#endif
+//#if MC >= 1.21 && MC < 1.21.6 && !FABRIC
+    "compat.XaeroHudMixin",
+//#endif
+    "GameRendererMixin",
+    "GuiMixin",
+    "LoadingOverlayMixin",
+    "MouseHandlerMixin",
+    "OptionsScreenMixin",
+    "ScreenMixin",
+    "WindowMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -2,7 +2,7 @@ package dev.qoleton.safezone;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import net.neoforged.fml.loading.FMLPaths;
+import net.minecraft.client.Minecraft;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -30,23 +30,33 @@ public final class SafeZoneConfig {
         MenuBackground(String label) {
             this.label = label;
         }
+
+        public MenuBackground next() {
+            return values()[(ordinal() + 1) % values().length];
+        }
     }
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static SafeZoneConfig instance = new SafeZoneConfig();
+    private static SafeZoneConfig instance;
 
+    /** Loaded on first use, when the game directory is known on every loader. */
     public static SafeZoneConfig get() {
+        if (instance == null) {
+            instance = new SafeZoneConfig();
+            load();
+        }
         return instance;
     }
 
-    private static Path path() {
-        return FMLPaths.CONFIGDIR.get().resolve("hudsafezone.json");
+    private static Path configDir() {
+        return Minecraft.getInstance().gameDirectory.toPath().resolve("config");
     }
 
-    public static void load() {
-        Path p = path();
+    private static void load() {
+        Path dir = configDir();
+        Path p = dir.resolve("hudsafezone.json");
         // Carry over settings from builds made before the rename (config/safezone.json).
-        Path old = FMLPaths.CONFIGDIR.get().resolve("safezone.json");
+        Path old = dir.resolve("safezone.json");
         if (!Files.exists(p) && Files.exists(old)) {
             try {
                 Files.move(old, p);
@@ -68,9 +78,13 @@ public final class SafeZoneConfig {
     }
 
     public static void save() {
-        instance.clamp();
-        try (Writer w = Files.newBufferedWriter(path())) {
-            GSON.toJson(instance, w);
+        SafeZoneConfig c = get();
+        c.clamp();
+        try {
+            Files.createDirectories(configDir());
+            try (Writer w = Files.newBufferedWriter(configDir().resolve("hudsafezone.json"))) {
+                GSON.toJson(c, w);
+            }
         } catch (IOException e) {
             SafeZone.LOGGER.warn("Could not save hudsafezone.json", e);
         }

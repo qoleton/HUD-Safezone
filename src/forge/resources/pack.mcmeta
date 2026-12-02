@@ -1,0 +1,14 @@
+{
+  "pack": {
+    "description": "HUD Safezone resources",
+//#if MC >= 1.20
+    "pack_format": 15
+//#elif MC >= 1.19
+    "pack_format": 9
+//#elif MC >= 1.18
+    "pack_format": 8
+//#else
+    "pack_format": 6
+//#endif
+  }
+}

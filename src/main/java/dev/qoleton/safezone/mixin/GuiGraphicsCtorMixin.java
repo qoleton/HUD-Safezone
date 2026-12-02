@@ -1,3 +1,4 @@
+//#if MC >= 1.20 && MC < 1.21.6
 package dev.qoleton.safezone.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -26,7 +27,8 @@ public abstract class GuiGraphicsCtorMixin {
             at = @At("TAIL"))
     private void safezone$applyZoneShift(Minecraft minecraft, MultiBufferSource.BufferSource bufferSource, CallbackInfo ci) {
         if (SafeZoneState.isEntered()) {
-            pose.translate(SafeZoneState.offsetX(), SafeZoneState.offsetY(), 0);
+            pose.translate((float) SafeZoneState.offsetX(), (float) SafeZoneState.offsetY(), 0.0F);
         }
     }
 }
+//#endif

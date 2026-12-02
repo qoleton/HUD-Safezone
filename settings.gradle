@@ -1,9 +1,29 @@
 pluginManagement {
     repositories {
+        maven { url 'https://maven.fabricmc.net/' }
+        maven { url 'https://maven.architectury.dev/' }
+        maven { url 'https://maven.minecraftforge.net/' }
+        maven { url 'https://maven.neoforged.net/releases/' }
         gradlePluginPortal()
     }
 }
 
-plugins {
-    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+rootProject.name = 'hudsafezone'
+
+// One Gradle project per Minecraft version + loader. Each has its settings in versions/<name>/gradle.properties
+// and builds from the shared sources in src/ (see the preprocessor in build.gradle).
+// Build one with:  ./gradlew :1.20.1-fabric:build      Build all with:  ./gradlew buildAll
+def targets = file('versions').listFiles()
+        .findAll { it.isDirectory() && new File(it, 'gradle.properties').exists() }
+        .collect { it.name }
+        .sort()
+// -Ponly=1.20.1-fabric,1.21.1-neoforge (or a prefix like -Ponly=1.20) limits the build to some targets.
+def only = startParameter.projectProperties.get('only')
+if (only) {
+    def wanted = only.tokenize(',')
+    targets = targets.findAll { t -> wanted.any { t == it || t.startsWith(it) } }
+}
+targets.each { name ->
+    include(":$name")
+    project(":$name").projectDir = file("versions/$name")
 }

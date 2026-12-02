@@ -1,3 +1,4 @@
+//#if MC >= 1.21 && MC < 1.21.6 && !FABRIC
 package dev.qoleton.safezone.mixin.compat;
 
 import dev.qoleton.safezone.SafeZoneState;
@@ -23,7 +24,8 @@ public abstract class XaeroHudMixin {
             require = 0)
     private void safezone$reapplyShift(GuiGraphics guiGraphics, DeltaTracker deltaTracker, CallbackInfo ci) {
         if (SafeZoneState.isEntered()) {
-            guiGraphics.pose().translate(SafeZoneState.offsetX(), SafeZoneState.offsetY(), 0);
+            guiGraphics.pose().translate((float) SafeZoneState.offsetX(), (float) SafeZoneState.offsetY(), 0.0F);
         }
     }
 }
+//#endif

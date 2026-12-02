@@ -18,14 +18,14 @@ public abstract class WindowMixin {
     @Inject(method = "getGuiScaledWidth", at = @At("HEAD"), cancellable = true)
     private void safezone$guiScaledWidth(CallbackInfoReturnable<Integer> cir) {
         if (SafeZoneState.isEntered()) {
-            cir.setReturnValue(SafeZoneState.current().w());
+            cir.setReturnValue(SafeZoneState.current().w);
         }
     }
 
     @Inject(method = "getGuiScaledHeight", at = @At("HEAD"), cancellable = true)
     private void safezone$guiScaledHeight(CallbackInfoReturnable<Integer> cir) {
         if (SafeZoneState.isEntered()) {
-            cir.setReturnValue(SafeZoneState.current().h());
+            cir.setReturnValue(SafeZoneState.current().h);
         }
     }
 }
