@@ -136,14 +136,14 @@ public class SafeZoneScreen extends Screen {
         //#if MC >= 1.20.5
         minecraft.options.menuBackgroundBlurriness().set(startBlur);
         //#endif
-        minecraft.setScreen(parent);
+        Compat.setScreen(minecraft, parent);
     }
 
     @Override
     public void onClose() {
         SafeZoneConfig.save();
         minecraft.options.save();
-        minecraft.setScreen(parent);
+        Compat.setScreen(minecraft, parent);
     }
 
     private SafeZoneState.Rect zone() {
@@ -158,7 +158,13 @@ public class SafeZoneScreen extends Screen {
 
     // ------------------------------------------------------------- drawing
 
-    //#if MC >= 1.20.2
+    //#if MC >= 26.1
+    @Override
+    public void extractBackground(GfxCtx g, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(g, mouseX, mouseY, partialTick);
+        drawFrame(g, mouseX, mouseY);
+    }
+    //#elif MC >= 1.20.2
     @Override
     public void renderBackground(GfxCtx g, int mouseX, int mouseY, float partialTick) {
         super.renderBackground(g, mouseX, mouseY, partialTick);
@@ -182,7 +188,9 @@ public class SafeZoneScreen extends Screen {
     }
 
     private void centered(GfxCtx g, String s, int x, int y, int color) {
-        //#if MC >= 1.20
+        //#if MC >= 26.1
+        g.centeredText(font, s, x, y, color);
+        //#elif MC >= 1.20
         g.drawCenteredString(font, s, x, y, color);
         //#else
         GuiComponent.drawCenteredString(g, font, s, x, y, color);

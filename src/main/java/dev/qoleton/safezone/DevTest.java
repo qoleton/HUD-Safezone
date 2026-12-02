@@ -35,14 +35,22 @@ public final class DevTest {
         Minecraft mc = Minecraft.getInstance();
         Thread t = new Thread(() -> {
             sleep(3000); // the loading overlay may not be up yet when the first screen appears
-            while (mc.getOverlay() != null) {
+            while (Compat.overlay(mc) != null) {
                 sleep(500);
             }
             sleep(1000);
-            mc.execute(() -> mc.setScreen(new OptionsScreen(screen, mc.options)));
+            //#if MC >= 26.1 && MC < 26.3
+            mc.execute(() -> Compat.setScreen(mc, new OptionsScreen(screen, mc.options, false)));
+            //#else
+            mc.execute(() -> Compat.setScreen(mc, new OptionsScreen(screen, mc.options)));
+            //#endif
             sleep(3000);
             mc.execute(() -> {
-                //#if MC >= 1.17
+                //#if MC >= 26.2
+                net.minecraft.client.Screenshot.grab(mc.gameDirectory, "hudsafezone-devtest.png", mc.gameRenderer.mainRenderTarget(), 1, msg -> { });
+                //#elif MC >= 1.21.6
+                net.minecraft.client.Screenshot.grab(mc.gameDirectory, "hudsafezone-devtest.png", mc.getMainRenderTarget(), 1, msg -> { });
+                //#elif MC >= 1.17
                 net.minecraft.client.Screenshot.grab(mc.gameDirectory, "hudsafezone-devtest.png", mc.getMainRenderTarget(), msg -> { });
                 //#else
                 net.minecraft.client.Screenshot.grab(mc.gameDirectory, "hudsafezone-devtest.png",
@@ -54,7 +62,8 @@ public final class DevTest {
             sleep(1000);
             mc.execute(() -> click(mc));
             sleep(1500);
-            SafeZone.LOGGER.info("[devtest] after click the screen is {}", mc.screen == null ? null : mc.screen.getClass().getSimpleName());
+            Screen now = Compat.screen(mc);
+            SafeZone.LOGGER.info("[devtest] after click the screen is {}", now == null ? null : now.getClass().getSimpleName());
             mc.execute(mc::stop);
         }, "HUD Safezone dev test");
         t.setDaemon(true);
@@ -63,7 +72,7 @@ public final class DevTest {
 
     /** Put the OS cursor on the centre of the button whose label starts with the given text. */
     private static void moveCursorTo(Minecraft mc, String label) {
-        Screen s = mc.screen;
+        Screen s = Compat.screen(mc);
         for (GuiEventListener l : s.children()) {
             if (l instanceof AbstractWidget && ((AbstractWidget) l).getMessage().getString().startsWith(label)) {
                 AbstractWidget w = (AbstractWidget) l;
@@ -79,10 +88,17 @@ public final class DevTest {
                 SafeZone.LOGGER.info("[devtest] '{}' at zone ({}, {}) -> window px ({}, {})", label, x, y, px, py);
                 // Through MouseHandler.onMove, the path real movement takes (twice: the first move can be ignored).
                 try {
+                    //#if MC >= 26.3
+                    // 26.3: onMove(window, x, y, dx, dy); dx/dy only turn the camera.
+                    Method onMove5 = net.minecraft.client.MouseHandler.class.getDeclaredMethod("onMove", long.class, double.class, double.class, double.class, double.class);
+                    onMove5.invoke(mc.mouseHandler, window(mc), px, py, 0.0, 0.0);
+                    onMove5.invoke(mc.mouseHandler, window(mc), px, py, 0.0, 0.0);
+                    if (true) return;
+                    //#endif
                     Method onMove = net.minecraft.client.MouseHandler.class.getDeclaredMethod("onMove", long.class, double.class, double.class);
                     onMove.setAccessible(true);
-                    onMove.invoke(mc.mouseHandler, mc.getWindow().getWindow(), px, py);
-                    onMove.invoke(mc.mouseHandler, mc.getWindow().getWindow(), px, py);
+                    onMove.invoke(mc.mouseHandler, window(mc), px, py);
+                    onMove.invoke(mc.mouseHandler, window(mc), px, py);
                 } catch (Exception e) {
                     SafeZone.LOGGER.error("[devtest] move failed", e);
                 }
@@ -95,16 +111,34 @@ public final class DevTest {
     /** Left click through MouseHandler.onPress, the same path a real click takes. */
     private static void click(Minecraft mc) {
         try {
-            Method onPress = net.minecraft.client.MouseHandler.class.getDeclaredMethod("onPress", long.class, int.class, int.class, int.class);
-            onPress.setAccessible(true);
-            long window = mc.getWindow().getWindow();
+            long window = window(mc);
             SafeZone.LOGGER.info("[devtest] clicking; cursor is at window px ({}, {}), window active: {}",
                     mc.mouseHandler.xpos(), mc.mouseHandler.ypos(), mc.isWindowActive());
+            //#if MC >= 1.21.9
+            Method onButton = net.minecraft.client.MouseHandler.class.getDeclaredMethod("onButton", long.class,
+                    net.minecraft.client.input.MouseButtonInfo.class, int.class);
+            onButton.setAccessible(true);
+            // The left button's number changed in 26.3 (0 -> 1): use the game's own constant.
+            int left = com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT;
+            onButton.invoke(mc.mouseHandler, window, new net.minecraft.client.input.MouseButtonInfo(left, 0), 1);
+            onButton.invoke(mc.mouseHandler, window, new net.minecraft.client.input.MouseButtonInfo(left, 0), 0);
+            //#else
+            Method onPress = net.minecraft.client.MouseHandler.class.getDeclaredMethod("onPress", long.class, int.class, int.class, int.class);
+            onPress.setAccessible(true);
             onPress.invoke(mc.mouseHandler, window, 0, 1, 0);
             onPress.invoke(mc.mouseHandler, window, 0, 0, 0);
+            //#endif
         } catch (Exception e) {
             SafeZone.LOGGER.error("[devtest] click failed", e);
         }
+    }
+
+    private static long window(Minecraft mc) {
+        //#if MC >= 1.21.9
+        return mc.getWindow().handle();
+        //#else
+        return mc.getWindow().getWindow();
+        //#endif
     }
 
     private static void sleep(long ms) {

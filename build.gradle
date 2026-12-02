@@ -1,5 +1,6 @@
 plugins {
-    id 'dev.architectury.loom' version '1.17.494' apply false
+    id 'dev.architectury.loom' version '1.17.495' apply false
+    id 'dev.architectury.loom-no-remap' version '1.17.495' apply false
     id 'com.gradleup.shadow' version '9.6.1' apply false
 }
 
@@ -121,7 +122,8 @@ class Pre {
         }
         if (!stack.isEmpty()) throw new GradleException("Unclosed //#if in $where")
         // GfxCtx = whatever the game passes to draw calls: PoseStack before 1.20, GuiGraphics after.
-        def gfx = cmpVersion(mc, '1.20') >= 0 ? 'net.minecraft.client.gui.GuiGraphics' : 'com.mojang.blaze3d.vertex.PoseStack'
+        def gfx = cmpVersion(mc, '26.1') >= 0 ? 'net.minecraft.client.gui.GuiGraphicsExtractor'
+                : cmpVersion(mc, '1.20') >= 0 ? 'net.minecraft.client.gui.GuiGraphics' : 'com.mojang.blaze3d.vertex.PoseStack'
         return out.toString().replaceAll(/\bGfxCtx\b/, gfx)
     }
 }
@@ -133,8 +135,10 @@ subprojects { p ->
     String mc = p.property('minecraft_version')
     String loader = p.property('loom.platform')
     int javaVersion = (p.property('java_version') as String) as int
+    boolean unobf = Pre.cmpVersion(mc, '26') >= 0
 
-    apply plugin: 'dev.architectury.loom'
+    // 26.x is unobfuscated: the no-remap flavour of Loom builds against the game's own names.
+    apply plugin: unobf ? 'dev.architectury.loom-no-remap' : 'dev.architectury.loom'
     apply plugin: 'java'
 
     group = p.mod_group_id
@@ -198,15 +202,18 @@ subprojects { p ->
 
     p.dependencies {
         minecraft "com.mojang:minecraft:$mc"
-        mappings p.loom.officialMojangMappings()
+        // 26.x ships unobfuscated: the game already uses Mojang's names, there is nothing to map.
+        if (!unobf) {
+            mappings p.loom.officialMojangMappings()
+        }
 
         compileOnly "io.github.llamalad7:mixinextras-common:${p.mixinextras_version}"
         annotationProcessor "io.github.llamalad7:mixinextras-common:${p.mixinextras_version}"
 
         if (loader == 'fabric') {
-            modImplementation "net.fabricmc:fabric-loader:${p.fabric_loader_version}"
+            add(unobf ? 'implementation' : 'modImplementation', "net.fabricmc:fabric-loader:${p.fabric_loader_version}")
             if (p.hasProperty('modmenu_version')) {
-                modCompileOnly("com.terraformersmc:modmenu:${p.modmenu_version}") { transitive = false }
+                add(unobf ? 'compileOnly' : 'modCompileOnly', "com.terraformersmc:modmenu:${p.modmenu_version}") { transitive = false }
             }
         } else if (loader == 'forge') {
             forge "net.minecraftforge:forge:${mc}-${p.forge_version}"
@@ -287,7 +294,7 @@ subprojects { p ->
 
     // Copy the finished jar to build/libs at the root so all versions end up in one place.
     def collect = p.tasks.register('collectJar', Copy) {
-        from(loader == 'forge' && Pre.cmpVersion(mc, '1.18') < 0 ? p.tasks.named('relocateJar') : p.tasks.named('remapJar'))
+        from(loader == 'forge' && Pre.cmpVersion(mc, '1.18') < 0 ? p.tasks.named('relocateJar') : p.tasks.named(unobf ? 'jar' : 'remapJar'))
         into p.rootProject.layout.buildDirectory.dir('libs')
     }
     p.tasks.named('build') { finalizedBy collect }

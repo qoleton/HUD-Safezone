@@ -2,7 +2,11 @@ package dev.qoleton.safezone.mixin;
 
 import dev.qoleton.safezone.Compat;
 import dev.qoleton.safezone.SafeZoneState;
+//#if MC >= 26.2
+import net.minecraft.client.gui.Hud;
+//#else
 import net.minecraft.client.gui.Gui;
+//#endif
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -16,7 +20,11 @@ import java.util.ArrayDeque;
  * HUD parts that must keep covering the whole screen or stay dead-centre (crosshair, vignette, pumpkin /
  * powder snow, portal, spyglass...) step back out of the safe zone while they draw.
  */
+//#if MC >= 26.2
+@Mixin(Hud.class)
+//#else
 @Mixin(Gui.class)
+//#endif
 public abstract class GuiMixin {
     /** One entry per overlay call in progress: whether that call stepped out of the zone. */
     @Unique
@@ -34,7 +42,10 @@ public abstract class GuiMixin {
     private static final ArrayDeque<int[]> safezone$savedSize = new ArrayDeque<>();
     //#endif
 
-    //#if MC >= 1.20.5
+    //#if MC >= 26.1
+    @Inject(method = {"extractCrosshair", "extractCameraOverlays", "extractVignette", "extractTextureOverlay",
+            "extractPortalOverlay", "extractSpyglassOverlay"}, at = @At("HEAD"))
+    //#elif MC >= 1.20.5
     @Inject(method = {"renderCrosshair", "renderCameraOverlays", "renderVignette", "renderTextureOverlay",
             "renderPortalOverlay", "renderSpyglassOverlay"}, at = @At("HEAD"))
     //#elif MC >= 1.17
@@ -61,7 +72,10 @@ public abstract class GuiMixin {
         //#endif
     }
 
-    //#if MC >= 1.20.5
+    //#if MC >= 26.1
+    @Inject(method = {"extractCrosshair", "extractCameraOverlays", "extractVignette", "extractTextureOverlay",
+            "extractPortalOverlay", "extractSpyglassOverlay"}, at = @At("RETURN"))
+    //#elif MC >= 1.20.5
     @Inject(method = {"renderCrosshair", "renderCameraOverlays", "renderVignette", "renderTextureOverlay",
             "renderPortalOverlay", "renderSpyglassOverlay"}, at = @At("RETURN"))
     //#elif MC >= 1.17

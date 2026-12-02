@@ -11,7 +11,16 @@ import org.spongepowered.asm.mixin.injection.At;
 /** While the loading screen fades out (startup, resource reloads) it draws the menu itself: keep that in the zone too. */
 @Mixin(LoadingOverlay.class)
 public abstract class LoadingOverlayMixin {
-    //#if MC >= 1.20
+    //#if MC >= 26.1
+    @WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/screens/Screen;extractRenderStateWithTooltipAndSubtitles(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"))
+    //#elif MC >= 1.21.9
+    @WrapOperation(method = "render", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/screens/Screen;renderWithTooltipAndSubtitles(Lnet/minecraft/client/gui/GuiGraphics;IIF)V"))
+    //#elif MC >= 1.21.6
+    @WrapOperation(method = "render", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/screens/Screen;renderWithTooltip(Lnet/minecraft/client/gui/GuiGraphics;IIF)V"))
+    //#elif MC >= 1.20
     @WrapOperation(method = "render", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/screens/Screen;render(Lnet/minecraft/client/gui/GuiGraphics;IIF)V"))
     //#else

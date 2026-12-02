@@ -28,8 +28,13 @@ public abstract class ScreenMixin {
 
     // ---------------------------------------------------------------- size
 
-    @ModifyVariable(method = {"init(Lnet/minecraft/client/Minecraft;II)V", "resize(Lnet/minecraft/client/Minecraft;II)V"},
-            at = @At("HEAD"), argsOnly = true, ordinal = 0)
+    //#if MC >= 1.21.11
+    //#define SZ_SIZED {"init(II)V", "resize(II)V"}
+    //#else
+    //#define SZ_SIZED {"init(Lnet/minecraft/client/Minecraft;II)V", "resize(Lnet/minecraft/client/Minecraft;II)V"}
+    //#endif
+
+    @ModifyVariable(method = SZ_SIZED, at = @At("HEAD"), argsOnly = true, ordinal = 0)
     private int safezone$width(int w) {
         dev.qoleton.safezone.DevTest.onInit((Screen) (Object) this);
         if (SafeZoneState.constrains((Screen) (Object) this)) {
@@ -40,8 +45,7 @@ public abstract class ScreenMixin {
         return SafeZoneState.isEntered() ? SafeZoneState.realSize()[0] : w;
     }
 
-    @ModifyVariable(method = {"init(Lnet/minecraft/client/Minecraft;II)V", "resize(Lnet/minecraft/client/Minecraft;II)V"},
-            at = @At("HEAD"), argsOnly = true, ordinal = 1)
+    @ModifyVariable(method = SZ_SIZED, at = @At("HEAD"), argsOnly = true, ordinal = 1)
     private int safezone$height(int h) {
         if (SafeZoneState.constrains((Screen) (Object) this)) {
             return SafeZoneState.computeCurrent().h;
@@ -57,7 +61,10 @@ public abstract class ScreenMixin {
     @Unique
     private static final int[] safezone$NOTHING = new int[0];
 
-    //#if MC >= 1.20.5
+    //#if MC >= 26.1
+    @Inject(method = {"extractMenuBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V", "extractTransparentBackground"},
+            at = @At("HEAD"), cancellable = true)
+    //#elif MC >= 1.20.5
     @Inject(method = {"renderMenuBackground(Lnet/minecraft/client/gui/GuiGraphics;)V", "renderTransparentBackground"},
             at = @At("HEAD"), cancellable = true)
     //#elif MC >= 1.20.2
@@ -85,7 +92,10 @@ public abstract class ScreenMixin {
         }
     }
 
-    //#if MC >= 1.20.5
+    //#if MC >= 26.1
+    @Inject(method = {"extractMenuBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V", "extractTransparentBackground"},
+            at = @At("RETURN"))
+    //#elif MC >= 1.20.5
     @Inject(method = {"renderMenuBackground(Lnet/minecraft/client/gui/GuiGraphics;)V", "renderTransparentBackground"},
             at = @At("RETURN"))
     //#elif MC >= 1.20.2
@@ -99,15 +109,22 @@ public abstract class ScreenMixin {
         safezone$stepBack();
     }
 
+    //#if MC >= 26.1
+    //#define SZ_BLUR "extractBlurredBackground"
+    //#define SZ_PANORAMA "extractPanorama"
+    //#else
+    //#define SZ_BLUR "renderBlurredBackground"
+    //#define SZ_PANORAMA "renderPanorama"
+    //#endif
     //#if MC >= 1.20.5
-    @Inject(method = "renderBlurredBackground", at = @At("HEAD"), cancellable = true)
+    @Inject(method = SZ_BLUR, at = @At("HEAD"), cancellable = true)
     private void safezone$blur(CallbackInfo ci) {
         if (SafeZoneState.isEntered() && SafeZoneConfig.get().menuBackground == SafeZoneConfig.MenuBackground.OFF) {
             ci.cancel();
         }
     }
 
-    @Inject(method = "renderPanorama", at = @At("HEAD"))
+    @Inject(method = SZ_PANORAMA, at = @At("HEAD"))
     private void safezone$panoramaStart(CallbackInfo ci) {
         if (SafeZoneState.isEntered()) {
             safezone$stepOut();
@@ -116,7 +133,7 @@ public abstract class ScreenMixin {
         }
     }
 
-    @Inject(method = "renderPanorama", at = @At("RETURN"))
+    @Inject(method = SZ_PANORAMA, at = @At("RETURN"))
     private void safezone$panoramaEnd(CallbackInfo ci) {
         safezone$stepBack();
     }

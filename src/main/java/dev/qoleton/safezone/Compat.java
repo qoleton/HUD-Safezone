@@ -19,6 +19,32 @@ public final class Compat {
     private Compat() {
     }
 
+    /** The open menu (26.2 moved it from Minecraft to Minecraft.gui). */
+    public static net.minecraft.client.gui.screens.Screen screen(net.minecraft.client.Minecraft mc) {
+        //#if MC >= 26.2
+        return mc.gui.screen();
+        //#else
+        return mc.screen;
+        //#endif
+    }
+
+    public static void setScreen(net.minecraft.client.Minecraft mc, net.minecraft.client.gui.screens.Screen screen) {
+        //#if MC >= 26.2
+        mc.gui.setScreen(screen);
+        //#else
+        mc.setScreen(screen);
+        //#endif
+    }
+
+    /** The loading overlay, or null. */
+    public static Object overlay(net.minecraft.client.Minecraft mc) {
+        //#if MC >= 26.2
+        return mc.gui.overlay();
+        //#else
+        return mc.getOverlay();
+        //#endif
+    }
+
     public static Component text(String s) {
         //#if MC >= 1.19
         return Component.literal(s);

@@ -6,10 +6,17 @@ A console-style **HUD safe zone** for Minecraft. Pick a frame, and the HUD and m
 
 It's made for **ultrawide monitors** and for **recording or streaming**. If you play on a 32:9 or 21:9 screen but record a 21:9 or 16:9 crop, your hotbar, chat, minimap and item lists stay inside the part that ends up in the video.
 
-**Fabric · Forge · NeoForge · Minecraft 1.16.5 to 1.21.4 · client-side only**
+**Fabric · Forge · NeoForge · Minecraft 1.16.5 to 26.3 · client-side only**
 
 | Minecraft | Fabric | Forge | NeoForge |
 |---|:-:|:-:|:-:|
+| 26.3 | ✓ | | ✓ |
+| 26.2 | ✓ | | ✓ |
+| 26.1 – 26.1.2 | ✓ | | 26.1.2 |
+| 1.21.11 | ✓ | | ✓ |
+| 1.21.9 – 1.21.10 | ✓ | | 1.21.10 |
+| 1.21.6 – 1.21.8 | ✓ | | 1.21.8 |
+| 1.21.5 | ✓ | | ✓ |
 | 1.21.4 | ✓ | | ✓ |
 | 1.21 – 1.21.1 | ✓ | | ✓ |
 | 1.20.3 – 1.20.4 | ✓ | | ✓ |
@@ -18,7 +25,7 @@ It's made for **ultrawide monitors** and for **recording or streaming**. If you 
 | 1.18.2 | ✓ | ✓ | |
 | 1.16.5 | ✓ | ✓ | |
 
-Download the jar whose name matches your Minecraft version and loader, e.g. `hudsafezone-1.1.0+1.20.1-fabric.jar`. Fabric doesn't need Fabric API.
+Download the jar whose name matches your Minecraft version and loader, e.g. `hudsafezone-1.2.0+1.20.1-fabric.jar`. Fabric doesn't need Fabric API.
 
 ## Features
 
@@ -72,9 +79,11 @@ Version differences are handled with comment blocks that the build switches on o
 ```
 
 `GfxCtx` in the code stands for the draw context the game passes around (`PoseStack` before 1.20,
-`GuiGraphics` after).
+`GuiGraphics` from 1.20, `GuiGraphicsExtractor` from 26.1).
 
-You need Java 21 or newer to run Gradle.
+26.x ships without obfuscation, so those versions build with Loom's no-remap plugin and need no mappings.
+
+You need Java 25 to run Gradle (26.x is compiled for Java 25).
 
 ```
 ./gradlew buildAll                    # every version, jars collected in build/libs/

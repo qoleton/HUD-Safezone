@@ -30,6 +30,6 @@ public abstract class OptionsScreenMixin extends Screen {
         addButton(
         //#endif
                 Compat.button(6, 6, 104, 20, "HUD Safezone...", "Keep the HUD and menus inside a frame.",
-                        b -> minecraft.setScreen(new SafeZoneScreen(self))));
+                        b -> Compat.setScreen(minecraft, new SafeZoneScreen(self))));
     }
 }
